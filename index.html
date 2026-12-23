@@ -55,8 +55,8 @@ const $=i=>document.getElementById(i), msg=t=>{$('msg').hidden=!t;$('msg').textC
 const M={
   250:{info:['Zona de edificios. Armada mide 60 x 40 cm y 9 cm de alto','15 piezas: 6 cuadros de 20 x 20 cm, 4 edificios con techo desmontable y la pérgola'],
     lado:50,nx:3,ny:2,sep:14,alza:22,alzaT:16,grosor:.35,cotas:[[[0,-7,0],[150,-7,0],'60 cm'],[[-7,0,0],[-7,100,0],'40 cm'],[[157,-7,0],[157,-7,22.8],'9 cm']],cotasP:[[[-14,-14,0],[36,-14,0],'20 cm'],[[-21,-7,0],[-21,43,0],'20 cm']],caja:[0,0,0,150,100,17],foco:[28,22,10,101,69,21],bytes:872200},
-  500:{info:['Terreno completo. Armada mide 103 x 58 cm y 10 cm de alto','25 piezas: 15 cuadros de unos 20 x 20 cm, 4 edificios con techo, la pérgola y la pasarela'],
-    lado:100,nx:5,ny:3,sep:26,alza:42,alzaT:28,grosor:1.1,cotas:[[[3.7,-18,0],[518.3,-18,0],'103 cm'],[[-20,5,0],[-20,297,0],'58 cm'],[[536,-18,0],[536,-18,49.5],'10 cm']],cotasP:[[[200,-40,0],[300,-40,0],'20 cm'],[[-65,100,0],[-65,200,0],'20 cm']],caja:[4,5,0,518,297,45],foco:[222,85,28,312,140,40],bytes:2536159}};
+  500:{info:['Edificios, quebrada, pasarela y gimnasio. Armada mide 60 x 40 cm y 8 cm de alto','16 piezas: 6 cuadros de 20 x 20 cm, 4 edificios con techo, la pérgola y la pasarela'],
+    lado:100,nx:3,ny:2,sep:26,alza:42,alzaT:28,grosor:.7,cotas:[[[0,-13,0],[300,-13,0],'60 cm'],[[-13,0,0],[-13,200,0],'40 cm'],[[313,-13,0],[313,-13,39.5],'8 cm']],cotasP:[[[100,-27,0],[200,-27,0],'20 cm'],[[-40,-13,0],[-40,87,0],'20 cm']],caja:[0,0,0,300,200,37],foco:[72,60,18,162,115,30],bytes:1444092}};
 let esc=0,techo=0,partes=0,vista='todo',renderer,scene,cam,ctl,sol,piso,pend=false;
 const calma=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dibujar=()=>{if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;ctl.update();renderer.render(scene,cam);rotular()})}};
@@ -81,7 +81,7 @@ function iniciar(){
 }
 
 async function bajar(s){
-  const r=await fetch(`maqueta-1-${s}.json`);if(!r.ok)throw Error(r.status);
+  const r=await fetch(`maqueta-1-${s}.json?v=${M[s].bytes}`);if(!r.ok)throw Error(r.status);
   const rd=r.body.getReader(),partes=[];let n=0;
   for(;;){const {done,value}=await rd.read();if(done)break;partes.push(value);n+=value.length;if(esc==s)msg(`Cargando la maqueta, ${Math.min(99,Math.round(n/M[s].bytes*100))} %`)}
   return JSON.parse(await new Blob(partes).text());
