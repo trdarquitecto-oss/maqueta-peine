@@ -27,20 +27,22 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #msg{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;pointer-events:none}
 #msg[hidden]{display:none}
 footer{padding:10px 16px 14px;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:center}
-fieldset{border:0;margin:0;padding:0;flex:0 1 340px}
+fieldset{border:0;margin:0;padding:0;flex:0 1 270px}
+.cota{position:absolute;left:0;top:0;white-space:nowrap;background:var(--deep);border-radius:8px;padding:2px 8px;font-size:14px;font-weight:700;pointer-events:none;font-variant-numeric:tabular-nums}
 fieldset[hidden]{display:none}
 legend{font-size:14px;padding:0 0 4px}
 fieldset div{display:flex;background:var(--deep);border-radius:12px;padding:3px}
-button{flex:1 1 auto;min-height:44px;border:0;border-radius:9px;background:none;color:var(--ink);font:inherit;padding:0 10px;cursor:pointer}
+button{flex:1 1 auto;min-height:44px;border:0;border-radius:9px;background:none;color:var(--ink);font:inherit;padding:0 6px;cursor:pointer}
 button[aria-pressed=true]{background:var(--on);color:var(--onink);font-weight:700}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
-@media(max-width:700px){footer{gap:8px}fieldset{flex:1 1 100%}}
-@media(max-height:520px){header p{display:none}fieldset{flex:1 1 0}legend{display:none}footer{flex-wrap:nowrap;padding-bottom:8px}header{padding-top:8px}}
+@media(max-width:700px){footer{gap:8px 12px}fieldset{flex:1 1 100%}#fmaq,#fpiezas{flex:1 1 40%}}
+@media(max-height:520px){header p{display:none}fieldset{flex:1 1 0}legend{display:none}footer{flex-wrap:nowrap;gap:8px;padding:6px 10px 8px}#fmaq,#fpiezas{flex:1 1 0}button{font-size:14px;padding:0 3px}header{padding-top:8px}}
 </style></head><body>
-<header><h1>Centro Comunitario Peine</h1><p id="info">Zona de edificios, 6 cuadros de 20 x 20 cm</p></header>
+<header><h1>Centro Comunitario Peine</h1><p id="info"></p></header>
 <main><canvas id="c" tabindex="0" aria-label="Maqueta en 3D. Arrastra para girar, pellizca para acercar."></canvas><div id="msg" role="status">Cargando la maqueta</div></main>
 <footer>
-<fieldset><legend>Maqueta</legend><div id="escala"><button id="e250" data-v="250" aria-pressed="true">1:250</button><button id="e500" data-v="500" aria-pressed="false">1:500</button></div></fieldset>
+<fieldset id="fmaq"><legend>Maqueta</legend><div id="escala"><button id="e250" data-v="250" aria-pressed="true">1:250</button><button id="e500" data-v="500" aria-pressed="false">1:500</button></div></fieldset>
+<fieldset id="fpiezas"><legend>Piezas</legend><div id="piezas"><button id="p0" data-v="0" aria-pressed="true">Unidas</button><button id="p1" data-v="1" aria-pressed="false">Separadas</button></div></fieldset>
 <fieldset id="ftechos"><legend>Techos</legend><div id="techos"><button id="t0" data-v="0" aria-pressed="true">Puestos</button><button id="t1" data-v="1" aria-pressed="false">Levantados</button><button id="t2" data-v="2" aria-pressed="false">Ocultos</button></div></fieldset>
 <fieldset><legend>Vista</legend><div id="vista"><button id="v0" data-v="todo">Completa</button><button id="v1" data-v="cerca">Edificios</button><button id="v2" data-v="planta">Planta</button></div></fieldset>
 </footer>
@@ -51,11 +53,13 @@ button[aria-pressed=true]{background:var(--on);color:var(--onink);font-weight:70
 const $=i=>document.getElementById(i), msg=t=>{$('msg').hidden=!t;$('msg').textContent=t||''};
 // caja = extension de la maqueta en metros reales; foco = conjunto de edificios
 const M={
-  250:{info:'Zona de edificios, 6 cuadros de 20 x 20 cm',caja:[0,0,0,150,100,17],foco:[28,22,10,101,69,21],bytes:872200},
-  500:{info:'Terreno completo, 15 cuadros de unos 20 x 20 cm',caja:[4,5,0,518,297,45],foco:[222,85,28,312,140,40],bytes:2532205}};
-let esc=0,techo=0,vista='todo',renderer,scene,cam,ctl,sol,piso,pend=false;
+  250:{info:['Zona de edificios. Armada mide 60 x 40 cm y 9 cm de alto','15 piezas: 6 cuadros de 20 x 20 cm, 4 edificios con techo desmontable y la pérgola'],
+    lado:50,nx:3,ny:2,sep:14,alza:22,alzaT:16,grosor:.35,cotas:[[[0,-7,0],[150,-7,0],'60 cm'],[[-7,0,0],[-7,100,0],'40 cm'],[[157,-7,0],[157,-7,22.8],'9 cm']],cotasP:[[[-14,-14,0],[36,-14,0],'20 cm'],[[-21,-7,0],[-21,43,0],'20 cm']],caja:[0,0,0,150,100,17],foco:[28,22,10,101,69,21],bytes:872200},
+  500:{info:['Terreno completo. Armada mide 103 x 58 cm y 10 cm de alto','25 piezas: 15 cuadros de unos 20 x 20 cm, 4 edificios con techo, la pérgola y la pasarela'],
+    lado:100,nx:5,ny:3,sep:26,alza:42,alzaT:28,grosor:1.1,cotas:[[[3.7,-18,0],[518.3,-18,0],'103 cm'],[[-20,5,0],[-20,297,0],'58 cm'],[[536,-18,0],[536,-18,49.5],'10 cm']],cotasP:[[[200,-40,0],[300,-40,0],'20 cm'],[[-65,100,0],[-65,200,0],'20 cm']],caja:[4,5,0,518,297,45],foco:[222,85,28,312,140,40],bytes:2536159}};
+let esc=0,techo=0,partes=0,vista='todo',renderer,scene,cam,ctl,sol,piso,pend=false;
 const calma=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const dibujar=()=>{if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;ctl.update();renderer.render(scene,cam)})}};
+const dibujar=()=>{if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;ctl.update();renderer.render(scene,cam);rotular()})}};
 const b64=(s,T)=>{const r=atob(s),a=new Uint8Array(r.length);for(let i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return new T(a.buffer)};
 
 function iniciar(){
@@ -82,7 +86,7 @@ async function bajar(s){
   for(;;){const {done,value}=await rd.read();if(done)break;partes.push(value);n+=value.length;if(esc==s)msg(`Cargando la maqueta, ${Math.min(99,Math.round(n/M[s].bytes*100))} %`)}
   return JSON.parse(await new Blob(partes).text());
 }
-function armar(regs){
+function armar(regs,esc_){
   const g=new THREE.Group();g.techos=new THREE.Group();g.tonos=[];g.add(g.techos);
   const mat=new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,flatShading:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
   const tinta=new THREE.LineBasicMaterial({color:0x5b5450,transparent:true,opacity:.55});
@@ -95,20 +99,51 @@ function armar(regs){
     const con=tono(o.a),sin=o.s?tono(o.s):con;ge.setAttribute('color',con);if(o.s)g.tonos.push(v=>ge.setAttribute('color',v?sin:con));
     const m=new THREE.Mesh(ge,mat);m.castShadow=m.receiveShadow=true;
     if(o.parte!=='terreno')m.add(new THREE.LineSegments(new THREE.EdgesGeometry(ge,30),tinta));
+    // cada cuadro se aleja del centro con lo que lleva encima; los edificios suben
+    if(o.parte==='cubierta')m.sube=0;
+    else if(o.parte==='terreno'||o.parte==='vecinos'||o.parte==='caseta'){
+      const K=M[esc_],e=j=>o.lo[j]+o.q[j]*32767,i=o.parte==='terreno'?+o.grupo.slice(-1)-1:Math.floor(e(0)/K.lado),f=o.parte==='terreno'?K.ny-1-'ABC'.indexOf(o.grupo.slice(-2,-1)):Math.floor(e(1)/K.lado);
+      m.aparta=[(i-(K.nx-1)/2)*K.sep,(f-(K.ny-1)/2)*K.sep];
+    }else m.sube=1;
     (o.parte==='cubierta'?g.techos:g).add(m);
   }
   return g;
 }
+// lineas de medida: las de la maqueta armada y las de un cuadro suelto, en cm de la maqueta impresa
+function cotas(K){
+  const mat=new THREE.MeshBasicMaterial({color:0xffffff}),w=K.grosor;
+  K.reglas=[K.cotas,K.cotasP].map(l=>{const g=new THREE.Group();g.rot=[];
+    for(const [a,b,t] of l){
+      const j=[0,1,2].find(i=>a[i]!==b[i]),caja=(p,s)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(...s),mat);m.position.set(...p);g.add(m)},med=a.map((v,i)=>(v+b[i])/2);
+      const s=[w,w,w];s[j]=Math.abs(b[j]-a[j]);caja(med,s);
+      const tope=[w,w,w];tope[j===0?1:0]=w*9;caja(a,tope);caja(b,tope);
+      const el=document.createElement('span');el.className='cota';el.textContent=t;el.hidden=true;$('c').parentElement.append(el);g.rot.push([el,new THREE.Vector3(...med)]);
+    }
+    g.visible=false;K.obj.add(g);return g});
+}
+function verCotas(){for(const k in M)M[k].reglas?.forEach((g,i)=>{g.visible=k==esc&&i==partes&&anim===0;if(!g.visible)for(const [el] of g.rot)el.hidden=true})}
+const v3=new THREE.Vector3();
+function rotular(){
+  const g=M[esc]?.reglas?.[partes];if(!g?.visible)return;const W=$('c').clientWidth,H=$('c').clientHeight;
+  for(const [el,p] of g.rot){v3.copy(p).project(cam);el.hidden=v3.z>1||Math.abs(v3.x)>1||Math.abs(v3.y)>1;el.style.transform=`translate(${(v3.x+1)/2*W}px,${(1-v3.y)/2*H}px) translate(-50%,-50%)`}
+}
+// caja que ocupa la maqueta segun las piezas esten unidas o separadas
+function limites(cerca){
+  const K=M[esc],k=[...K[cerca?'foco':'caja']],p=partes;
+  if(p)k[5]=Math.max(k[5],K.foco[5]+K.alza+K.alzaT+(esc==250&&techo===1?14:0));
+  if(!cerca){const x=p*(K.nx-1)/2*K.sep,y=p*(K.ny-1)/2*K.sep,m=K.lado*.17;k[0]-=x+m;k[1]-=y+m;k[3]+=x+(p?0:m*.9);k[4]+=y}
+  return k;
+}
 function luz(){
-  const [a,b,,c,d]=M[esc].caja,x=(a+c)/2,y=(b+d)/2,R=Math.hypot(c-a,d-b)/2+8,cs=sol.shadow.camera;
+  const [a,b,,c,d]=limites(),x=(a+c)/2,y=(b+d)/2,R=Math.hypot(c-a,d-b)/2+8,cs=sol.shadow.camera;
   sol.target.position.set(x,y,0);sol.position.set(x-R*.75,y-R*1.05,R*1.25);sol.target.updateMatrixWorld();
   Object.assign(cs,{left:-R,right:R,top:R,bottom:-R,near:1,far:R*4});cs.updateProjectionMatrix();
   sol.shadow.bias=-.0004;sol.shadow.normalBias=esc==500?.12:.05;renderer.shadowMap.needsUpdate=true;
 }
 // aleja la camara hasta que la caja quepa completa en la pantalla
 function encuadrar(){
-  const k=M[esc][vista==='cerca'?'foco':'caja'],alto=cam.aspect<.9;
-  const az=vista==='planta'?(alto?Math.PI:-Math.PI/2):alto?(vista==='cerca'?-2.1:-2.9):-1.95,el=vista==='planta'?1.5706:vista==='cerca'?.62:alto?.85:.72;
+  const k=limites(vista==='cerca'),alto=cam.aspect<.9;
+  const az=vista==='planta'?(alto?Math.PI:-Math.PI/2):alto?(vista==='cerca'?-2.1:-2.9):-1.95,el=vista==='planta'?1.5706:vista==='cerca'?(partes?.5:.62):partes?(alto?.6:.52):alto?.85:.72;
   const c=new THREE.Vector3((k[0]+k[3])/2,(k[1]+k[4])/2,(k[2]+k[5])/2),dir=new THREE.Vector3(Math.cos(el)*Math.cos(az),Math.cos(el)*Math.sin(az),Math.sin(el));
   const pts=[];for(let i=0;i<8;i++)pts.push(new THREE.Vector3(k[i&1?3:0],k[i&2?4:1],k[i&4?5:2]));
   const cabe=d=>{cam.position.copy(c).addScaledVector(dir,d);cam.lookAt(c);cam.updateMatrixWorld();return pts.every(p=>{const q=p.clone().project(cam);return Math.abs(q.x)<.95&&Math.abs(q.y)<.95&&q.z<1})};
@@ -116,37 +151,50 @@ function encuadrar(){
   cabe(b);ctl.target.copy(c);ctl.minDistance=esc==500?25:18;ctl.maxDistance=b*2.2;ctl.update();dibujar();
 }
 let anim=0;
-function moverTechos(ya){
-  const g=M[250].obj;if(!g)return;const t=g.techos,z0=t.position.z,z1=techo===0?0:14,ini=performance.now();cancelAnimationFrame(anim);
-  t.visible=techo!==2;for(const f of g.tonos)f(techo!==0);
-  if(techo===2)t.position.z=14;
-  const paso=n=>{const u=ya||calma||techo===2?1:Math.min(1,(n-ini)/450);if(techo!==2)t.position.z=z0+(z1-z0)*(1-(1-u)**3);renderer.shadowMap.needsUpdate=true;dibujar();if(u<1)anim=requestAnimationFrame(paso)};
-  paso(ini);
+// lleva techos y piezas a su lugar segun los botones; con reencuadre, la camara acompana
+function mover(ya,reencuadre){
+  const K=M[esc],g=K.obj;if(!g)return;cancelAnimationFrame(anim);
+  const t=g.techos,e0=g.e||0,e1=partes,h0=g.h||0,h1=esc==250&&techo!==0?14:0,oculto=esc==250&&techo===2,ini=performance.now();
+  t.visible=!oculto;for(const f of g.tonos)f(techo!==0||partes===1);
+  let c0,c1,o0,o1;
+  if(reencuadre){c0=cam.position.clone();o0=ctl.target.clone();ctl.tocado=false;encuadrar();c1=cam.position.clone();o1=ctl.target.clone();if(e1>=e0)luz()}
+  const paso=n=>{
+    const u=ya||calma?1:Math.min(1,Math.max(0,(n-ini)/(reencuadre?800:450))),s=1-(1-u)**3,e=g.e=e0+(e1-e0)*s;g.h=oculto?14:h0+(h1-h0)*s;
+    for(const m of g.children){if(m.aparta){m.position.x=m.aparta[0]*e;m.position.y=m.aparta[1]*e}else if(m.sube)m.position.z=K.alza*e}
+    t.position.z=(K.alza+K.alzaT)*e+g.h;
+    if(reencuadre&&!ctl.tocado){cam.position.lerpVectors(c0,c1,s);ctl.target.lerpVectors(o0,o1,s)}
+    anim=u<1?requestAnimationFrame(paso):0;
+    if(u===1&&reencuadre)luz();
+    renderer.shadowMap.needsUpdate=true;verCotas();dibujar()};
+  anim=1;verCotas();paso(ini);
 }
 const marcar=(id,v)=>{for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v==v)};
 async function mostrar(s){
-  esc=s;marcar('escala',s);$('info').textContent=M[s].info;$('ftechos').hidden=s!=250;
+  esc=s;marcar('escala',s);$('info').textContent=M[s].info[partes];verCotas();$('ftechos').hidden=s!=250;
   for(const k in M)if(M[k].obj)M[k].obj.visible=k==s;
   dibujar();
   if(!M[s].obj){
     msg('Cargando la maqueta');
-    try{M[s].carga??=bajar(s);const r=await M[s].carga;if(!M[s].obj){M[s].obj=armar(r);M[s].obj.visible=esc==s;scene.add(M[s].obj)}}
+    try{M[s].carga??=bajar(s);const r=await M[s].carga;if(!M[s].obj){M[s].obj=armar(r,s);cotas(M[s]);M[s].obj.visible=esc==s;scene.add(M[s].obj)}}
     catch(e){M[s].carga=null;if(esc==s)msg('No se pudo cargar la maqueta. Revisa la conexión y toca de nuevo la escala.');return}
   }
   if(esc!=s)return;
-  msg('');ctl.tocado=false;if(s==250)moverTechos(true);luz();encuadrar();
+  msg('');ctl.tocado=false;mover(true);luz();encuadrar();
 }
+const enlace=()=>history.replaceState(null,'','#1-'+esc+(partes?'-piezas':''));
+const leer=()=>{partes=location.hash.endsWith('-piezas')?1:0;marcar('piezas',partes);return location.hash.startsWith('#1-500')?500:250};
 const alPulsar=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b)f(b.dataset.v)});
-alPulsar('escala',v=>{vista='todo';history.replaceState(null,'','#1-'+v);mostrar(+v)});
-alPulsar('techos',v=>{techo=+v;marcar('techos',v);moverTechos()});
+alPulsar('escala',v=>{vista='todo';mostrar(+v);enlace()});
+alPulsar('piezas',v=>{if(+v===partes)return;partes=+v;marcar('piezas',v);$('info').textContent=M[esc].info[partes];enlace();mover(false,true)});
+alPulsar('techos',v=>{techo=+v;marcar('techos',v);mover()});
 alPulsar('vista',v=>{vista=v;ctl.tocado=false;if(M[esc].obj)encuadrar()});
-addEventListener('hashchange',()=>{const s=location.hash==='#1-500'?500:250;if(s!=esc)mostrar(s)});
+addEventListener('hashchange',()=>{mostrar(leer())});
 $('c').addEventListener('keydown',e=>{
   const g={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,-.1],ArrowDown:[0,.1]}[e.key],z={'+':.87,'-':1.15}[e.key];if(!g&&!z)return;e.preventDefault();ctl.tocado=true;
   const v=cam.position.clone().sub(ctl.target);
   if(z)v.multiplyScalar(z);else{const s=new THREE.Spherical().setFromVector3(new THREE.Vector3(v.x,v.z,-v.y));s.theta+=g[0];s.phi=Math.max(.01,Math.min(1.5,s.phi+g[1]));const w=new THREE.Vector3().setFromSpherical(s);v.set(w.x,-w.z,w.y)}
   cam.position.copy(ctl.target).add(v);dibujar()});
-try{iniciar();mostrar(location.hash==='#1-500'?500:250).then(()=>setTimeout(()=>{const o=esc==250?500:250;M[o].carga??=bajar(o).catch(e=>{M[o].carga=null;throw e});M[o].carga.catch(()=>{})},1500))}
+try{iniciar();mostrar(leer()).then(()=>setTimeout(()=>{const o=esc==250?500:250;M[o].carga??=bajar(o).catch(e=>{M[o].carga=null;throw e});M[o].carga.catch(()=>{})},1500))}
 catch(e){console.error(e);msg('Este navegador no pudo iniciar el visor 3D. Prueba con Chrome actualizado.')}
 }
 </script></body></html>
