@@ -19,7 +19,8 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.35 "Familjen Grotesk",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
-header{padding:14px 16px 0}
+header{padding:14px 16px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+#logo{flex:none;display:block;width:clamp(56px,7vw,76px);height:auto;border-radius:4px}
 h1{font-size:clamp(20px,3.4vw,30px);line-height:1.05;font-weight:700;margin:0}
 header p{margin:4px 0 0;font-size:15px}
 main{position:relative}
@@ -36,9 +37,10 @@ button{flex:1 1 auto;min-height:44px;border:0;border-radius:9px;background:none;
 button[aria-pressed=true]{background:var(--on);color:var(--onink);font-weight:700}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:700px){footer{gap:8px 12px}fieldset{flex:1 1 100%}#fmaq,#fpiezas{flex:1 1 40%}}
-@media(max-height:520px){header p{display:none}fieldset{flex:1 1 0}legend{display:none}footer{flex-wrap:nowrap;gap:8px;padding:6px 10px 8px}#fmaq,#fpiezas{flex:1 1 0}button{font-size:14px;padding:0 3px}header{padding-top:8px}}
+@media(max-height:520px){header p{display:none}fieldset{flex:1 1 0}legend{display:none}footer{flex-wrap:nowrap;gap:8px;padding:6px 10px 8px}#fmaq,#fpiezas{flex:1 1 0}button{font-size:14px;padding:0 3px}header{padding-top:8px}#logo{width:44px}}
 </style></head><body>
-<header><h1>Centro Comunitario Peine</h1><p id="info"></p></header>
+<header><div><h1>Centro Comunitario Peine</h1><p id="info"></p></div>
+<svg id="logo" xmlns="http://www.w3.org/2000/svg" viewBox="-39 -39 301 301" role="img" aria-label="ATOM"><rect x="-39" y="-39" width="301" height="301" fill="#111"/><path d="M111.5 3V220M3 111.5H220M3 111.5L57.5 3L111.5 111.5M111.5 39H148V75H185V39H220M111.5 111.5L166 220L220 111.5M31 165.5a26 26 0 1 0 52 0a26 26 0 1 0-52 0" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="bevel"/><rect x="3" y="3" width="217" height="217" fill="none" stroke="#fff" stroke-width="6"/></svg></header>
 <main><canvas id="c" tabindex="0" aria-label="Maqueta en 3D. Arrastra para girar, pellizca para acercar."></canvas><div id="msg" role="status">Cargando la maqueta</div></main>
 <footer>
 <fieldset id="fmaq"><legend>Maqueta</legend><div id="escala"><button id="e250" data-v="250" aria-pressed="true">1:250</button><button id="e500" data-v="500" aria-pressed="false">1:500</button></div></fieldset>
@@ -125,7 +127,7 @@ function verCotas(){for(const k in M)M[k].reglas?.forEach((g,i)=>{g.visible=k==e
 const v3=new THREE.Vector3();
 function rotular(){
   const g=M[esc]?.reglas?.[partes];if(!g?.visible)return;const W=$('c').clientWidth,H=$('c').clientHeight;
-  for(const [el,p] of g.rot){v3.copy(p).project(cam);el.hidden=v3.z>1||Math.abs(v3.x)>1||Math.abs(v3.y)>1;el.style.transform=`translate(${(v3.x+1)/2*W}px,${(1-v3.y)/2*H}px) translate(-50%,-50%)`}
+  for(const [el,p] of g.rot){v3.copy(p).project(cam);el.hidden=v3.z>1||Math.abs(v3.x)>1||Math.abs(v3.y)>1;const m=el.offsetWidth/2+4;el.style.transform=`translate(${Math.min(W-m,Math.max(m,(v3.x+1)/2*W))}px,${(1-v3.y)/2*H}px) translate(-50%,-50%)`}
 }
 // caja que ocupa la maqueta segun las piezas esten unidas o separadas
 function limites(cerca){
